@@ -1,9 +1,9 @@
 # 🛡️ Bad IPs - Distributed IP Blocking System
 
-[![Version](https://img.shields.io/badge/version-4.3.2-blue.svg)](https://github.com/permittivity2/bad-ips/releases)
+[![Version](https://img.shields.io/badge/version-4.3.3-blue.svg)](https://github.com/permittivity2/bad-ips/releases)
 [![Status](https://img.shields.io/badge/status-ALPHA-red.svg)](https://github.com/permittivity2/bad-ips)
 [![License](https://img.shields.io/badge/license-Proprietary-red.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Debian%20%7C%20Ubuntu-orange.svg)](https://projects.thedude.vip/bad-ips/)
+[![Platform](https://img.shields.io/badge/platform-Debian%20%7C%20Ubuntu-orange.svg)](https://projects.silverliningsllc.com/bad-ips/)
 
 # BadIPs
 
@@ -14,7 +14,7 @@ It monitors logs from systemd journald units and/or plain log files, detects sus
 This is **not Fail2ban**.  
 BadIPs is a coordinated, deterministic, network-wide ban system intended for environments with multiple servers and a desire for shared intelligence and predictable behavior.
 
-Website for install and full documentation:  https://projects.thedude.vip/bad-ips/index.html
+Website for install and full documentation:  https://projects.silverliningsllc.com/bad-ips/
 
 ---
 

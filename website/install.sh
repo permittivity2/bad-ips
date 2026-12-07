@@ -1,6 +1,6 @@
 #!/bin/bash
-# Bad IPs Installation Script v2.0
-# One-line install: bash <(curl -fsSL https://projects.thedude.vip/bad-ips/install.sh)
+# Bad IPs Installation Script v2.1
+# One-line install: bash <(curl -fsSL https://projects.silverliningsllc.com/bad-ips/install.sh)
 
 set -e
 
@@ -16,8 +16,11 @@ CYAN='\033[0;36m'
 NC='\033[0m'
 
 # Repository configuration
-REPO_URL="http://projects.thedude.vip/apt"
-GPG_KEY_URL="http://projects.thedude.vip/apt/silver-linings.gpg.key"
+# The Silver Linings apt repository (shared with hearthd: one source file, one key)
+REPO_URL="https://projects.silverliningsllc.com/apt"
+GPG_KEY_URL="https://projects.silverliningsllc.com/apt/silverlinings-archive-keyring.asc"
+KEYRING="/etc/apt/keyrings/silverlinings.asc"
+SOURCES_FILE="/etc/apt/sources.list.d/silverlinings.list"
 
 # Configuration paths
 CONFIG_DIR="/usr/local/etc"
@@ -149,7 +152,7 @@ check_ufw_status() {
 check_root() {
     if [[ $EUID -ne 0 ]]; then
         echo -e "${RED}Error: This script must be run as root${NC}"
-        echo "Usage: become root then -->> bash <(curl -fsSL https://projects.thedude.vip/bad-ips/install.sh)"
+        echo "Usage: become root then -->> bash <(curl -fsSL https://projects.silverliningsllc.com/bad-ips/install.sh)"
         exit 1
     fi
 }
@@ -172,65 +175,35 @@ detect_os() {
     fi
 }
 
-# Check if gpg is installed and install if needed
-check_gpg() {
-    if ! command -v gpg &> /dev/null; then
-        echo ""
-        echo -e "${YELLOW}GPG is not installed.${NC}"
-        echo ""
-        echo "GPG is required to verify the Bad IPs package signature."
-        echo ""
-        read -p "Would you like to install GPG now? [Y/n]: " INSTALL_GPG
-
-        if [[ "$INSTALL_GPG" =~ ^[Nn]$ ]]; then
-            echo ""
-            echo -e "${YELLOW}Installation cancelled.${NC}"
-            echo ""
-            echo "To install GPG manually and retry:"
-            echo "  sudo apt-get install gpg"
-            echo "  bash <(curl -fsSL https://projects.thedude.vip/bad-ips/install.sh)"
-            exit 0
-        fi
-
-        echo ""
-        echo -e "${BLUE}Installing GPG...${NC}"
-        if DEBIAN_FRONTEND=noninteractive apt-get install -y gpg; then
-            echo ""
-            echo -e "${GREEN}✓${NC} GPG installed successfully"
-        else
-            echo ""
-            echo -e "${RED}✗${NC} Failed to install GPG"
-            echo ""
-            echo "Please install GPG manually:"
-            echo "  sudo apt-get install gpg"
-            exit 1
-        fi
-    fi
-}
-
-# Add GPG key
+# Add the Silver Linings signing key. It is an armored key and apt reads it as it
+# is through signed-by, so gpg is not needed. Key files other sources may use are left alone.
 add_gpg_key() {
     echo ""
-    echo -e "${BLUE}Adding Silver Linings, LLC GPG key...${NC}"
+    echo -e "${BLUE}Adding the Silver Linings, LLC signing key...${NC}"
 
-    # Ensure GPG is installed
-    check_gpg
-
-    # Remove old keys from both possible locations to avoid conflicts
-    rm -f /etc/apt/keyrings/silver-linings.gpg
-    rm -f /etc/apt/trusted.gpg.d/silver-linings.gpg
+    # The bad-ips source from the project's old home (projects.thedude.vip)
+    local f
+    for f in /etc/apt/sources.list.d/bad-ips.list /etc/apt/sources.list.d/badips.list; do
+        if [ -f "$f" ] && grep -q "projects.thedude.vip" "$f"; then
+            rm -f "$f"
+            echo -e "${GREEN}✓${NC} Removed the old repository source $f"
+        fi
+    done
 
     mkdir -p /etc/apt/keyrings
-    if ! curl -fsSL "$GPG_KEY_URL" | gpg --batch --no-tty --dearmor -o /etc/apt/keyrings/silver-linings.gpg 2>&1; then
-        echo -e "${RED}✗${NC} Failed to download or install GPG key"
+    if ! curl -fsSL "$GPG_KEY_URL" -o "$KEYRING.tmp" || ! grep -q "BEGIN PGP PUBLIC KEY BLOCK" "$KEYRING.tmp"; then
+        rm -f "$KEYRING.tmp"
+        echo -e "${RED}✗${NC} Failed to download the signing key"
         echo ""
         echo "Please check:"
         echo "  - Internet connectivity"
-        echo "  - GPG key URL is accessible: $GPG_KEY_URL"
+        echo "  - The key URL is accessible: $GPG_KEY_URL"
         exit 1
     fi
+    chmod 0644 "$KEYRING.tmp"
+    mv "$KEYRING.tmp" "$KEYRING"
 
-    echo -e "${GREEN}✓${NC} GPG key added"
+    echo -e "${GREEN}✓${NC} Signing key installed: $KEYRING"
 }
 
 # Add repository
@@ -268,11 +241,19 @@ add_repository() {
     esac
 
     echo ""
-    echo -e "${BLUE}Adding Bad IPs apt repository (${DISTRIBUTION})...${NC}"
+    echo -e "${BLUE}Adding the Silver Linings apt repository (${DISTRIBUTION})...${NC}"
 
-    echo "deb [signed-by=/etc/apt/keyrings/silver-linings.gpg] $REPO_URL $DISTRIBUTION main" > /etc/apt/sources.list.d/bad-ips.list
+    # hearthd installs from the same repository: a host that already has it needs no second source
+    local existing
+    existing=$(grep -ls "projects.silverliningsllc.com/apt" /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null | head -1)
+    if [ -n "$existing" ]; then
+        echo -e "${GREEN}✓${NC} Repository already configured in $existing (kept, with its distribution)"
+        return
+    fi
 
-    echo -e "${GREEN}✓${NC} Repository added: $DISTRIBUTION distribution"
+    echo "deb [signed-by=$KEYRING] $REPO_URL $DISTRIBUTION main" > "$SOURCES_FILE"
+
+    echo -e "${GREEN}✓${NC} Repository added: $DISTRIBUTION distribution ($SOURCES_FILE)"
 }
 
 # Update apt
@@ -289,9 +270,8 @@ update_apt() {
         echo "  - Invalid sources.list entries"
         echo "  - Network connectivity problems"
         echo ""
-        echo "To fix GPG key conflicts:"
-        echo "  sudo rm -f /etc/apt/trusted.gpg.d/silver-linings.gpg"
-        echo "  sudo rm -f /etc/apt/keyrings/silver-linings.gpg"
+        echo "To start over with the repository configuration:"
+        echo "  sudo rm -f $KEYRING $SOURCES_FILE"
         echo "  Then run this installer again"
         exit 1
     fi
@@ -1718,11 +1698,11 @@ show_status() {
     echo "Useful commands:"
     echo "  Status:      systemctl status bad_ips.service"
     echo "  Logs:        journalctl -u bad_ips.service -f"
-    echo "  Blocked IPs: sudo nft list set inet filter badipv4"
+    echo "  Blocked IPs: sudo bad_ips list"
     echo "  Database:    PGPASSWORD=\"\$(awk '/db_password/ {print \$3}' $DB_CONF)\" psql -h \"\$(awk '/db_host/ {print \$3}' $DB_CONF)\" -p \"\$(awk '/db_port/ {print \$3}' $DB_CONF)\" -U \"\$(awk '/db_user/ {print \$3}' $DB_CONF)\" -d \"\$(awk '/db_name/ {print \$3}' $DB_CONF)\""
     echo "  Database:    PGPASSWORD=\"$DISPLAY_DB_PASSWORD\" psql -h \"$DISPLAY_DB_HOST\" -p \"$DISPLAY_DB_PORT\" -U \"$DISPLAY_DB_USER\" -d \"$DISPLAY_DB_NAME\""
     echo ""
-    echo "Documentation: https://projects.thedude.vip/bad-ips/"
+    echo "Documentation: https://projects.silverliningsllc.com/bad-ips/"
     echo "Support:       https://github.com/permittivity2/bad-ips/issues"
     echo ""
 }
@@ -1731,7 +1711,7 @@ show_status() {
 main() {
     print_logo
     
-    echo -e "${BLUE}Bad IPs Installation v2.0${NC}"
+    echo -e "${BLUE}Bad IPs Installation v2.1${NC}"
     echo ""
     
     check_root

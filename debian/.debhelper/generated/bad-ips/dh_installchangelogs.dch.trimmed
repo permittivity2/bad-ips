@@ -1,3 +1,21 @@
+bad-ips (4.3.3) unstable; urgency=medium
+
+  * The project moved to https://projects.silverliningsllc.com/bad-ips/ and
+    the package to the Silver Linings apt repository
+    (https://projects.silverliningsllc.com/apt, shared with hearthd): the
+    installer, website, README and man page point there. The installer
+    writes /etc/apt/sources.list.d/silverlinings.list with the repository's
+    armored key at /etc/apt/keyrings/silverlinings.asc (no gpg needed),
+    keeps a source that already carries the repository, and removes the
+    old bad-ips source for projects.thedude.vip. Its "Blocked IPs" hint is
+    bad_ips list.
+  * The stale 3.x installers (scripts/install.sh, docs/install.sh,
+    docs/website-index.html: trusted=yes, hunter/gatherer) are gone; the
+    served installer is website/install.sh. The pages served at the old
+    address forward to the new one (scripts/old-site/).
+
+ -- Gardner <gardner@homelab>  Mon, 07 Dec 2026 15:01:37 -0600
+
 bad-ips (4.3.2) unstable; urgency=medium
 
   * bad_ips list --limit N ended with "N active bans" for the rows it

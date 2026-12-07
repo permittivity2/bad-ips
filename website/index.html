@@ -110,7 +110,7 @@
 <body>
     <header>
         <h1>🛡️ Bad IPs</h1>
-        <p style="font-size:1.2em;opacity:0.9">v4.3.2 - Distributed IP Blocking System</p>
+        <p style="font-size:1.2em;opacity:0.9">v4.3.3 - Distributed IP Blocking System</p>
         <p>Real-time threat detection with centralized database</p>
         <p style="background: #ff6b6b; color: white; padding: 10px; border-radius: 5px; font-weight: bold;">⚠️ ALPHA SOFTWARE - Currently in testing on live production servers. Use with appropriate caution and testing in your environment.</p>
     </header>
@@ -132,7 +132,7 @@
             <p>Install Bad IPs on Ubuntu/Debian with a single command:</p>
             <div class="install-box">
                 <div class="install-command">
-                    <span>bash &lt;(curl -fsSL https://projects.thedude.vip/bad-ips/install.sh)</span>
+                    <span>bash &lt;(curl -fsSL https://projects.silverliningsllc.com/bad-ips/install.sh)</span>
                     <button class="copy-btn" onclick="copyInstallCommand(this)">📋 Copy</button>
                 </div>
             </div>
@@ -153,13 +153,14 @@
             <p>For those who prefer a step-by-step approach or want to understand what the installer does:</p>
 
             <h3>1. Add Repository and Install Package</h3>
-            <div class="install-box"># Add GPG key
-curl -fsSL https://projects.thedude.vip/apt/silver-linings.gpg.key | \
-  sudo gpg --dearmor -o /etc/apt/keyrings/silver-linings.gpg
+            <div class="install-box"># Add the Silver Linings signing key (shared with hearthd)
+sudo install -d /etc/apt/keyrings
+curl -fsSL https://projects.silverliningsllc.com/apt/silverlinings-archive-keyring.asc | \
+  sudo tee /etc/apt/keyrings/silverlinings.asc >/dev/null
 
-# Add repository
-echo "deb [signed-by=/etc/apt/keyrings/silver-linings.gpg] https://projects.thedude.vip/apt ./" | \
-  sudo tee /etc/apt/sources.list.d/bad-ips.list
+# Add the repository
+echo "deb [signed-by=/etc/apt/keyrings/silverlinings.asc] https://projects.silverliningsllc.com/apt unstable main" | \
+  sudo tee /etc/apt/sources.list.d/silverlinings.list
 
 # Install
 sudo apt update
@@ -351,13 +352,13 @@ bad_ips --test-config</div>
     </div>
 
     <footer>
-        <p>Bad IPs v4.3.2 - Silver Linings, LLC</p>
-        <p><a href="https://projects.thedude.vip/apt/">APT Repo</a> | <a href="https://github.com/permittivity2/bad-ips">GitHub</a></p>
+        <p>Bad IPs v4.3.3 - Silver Linings, LLC</p>
+        <p><a href="https://projects.silverliningsllc.com/apt/">APT Repo</a> | <a href="https://github.com/permittivity2/bad-ips">GitHub</a></p>
     </footer>
 
     <script>
     function copyInstallCommand(button) {
-        const command = 'bash <(curl -fsSL https://projects.thedude.vip/bad-ips/install.sh)';
+        const command = 'bash <(curl -fsSL https://projects.silverliningsllc.com/bad-ips/install.sh)';
 
         navigator.clipboard.writeText(command).then(() => {
             // Success feedback

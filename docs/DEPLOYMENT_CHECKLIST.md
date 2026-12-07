@@ -1,4 +1,9 @@
-# Deployment Checklist for projects.thedude.vip
+# Deployment Checklist for projects.thedude.vip (historical)
+
+> **Moved 2026-12-07:** the project lives at https://projects.silverliningsllc.com/bad-ips/ and the package in
+> the Silver Linings apt repository (https://projects.silverliningsllc.com/apt, shared with hearthd). The
+> pages below describe the old home on proxy01 (decommissioned) and are kept as history; `build-package.sh`
+> publishes to the new home.
 
 ## Phase 5b: Setup projects.thedude.vip web server
 
